@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.6";
+const APP_VERSION = "3.5.1";
 
 const I18N = {
 de: {
@@ -564,7 +564,7 @@ de: {
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Log-Mitschnitt sowie Speicher und CPU der Shelly-Scripte über längere Zeit",
   inst_part_stat: "Statistik-Auswertung",
-  inst_part_stat_d: "Controller-Logs auswerten: Tageswerte, Regelgüte, Bericht im Browser (braucht pandas)",
+  inst_part_stat_d: "Controller-Logs auswerten: Tageswerte, Regelgüte, Bericht im Browser (Python ab 3.8)",
   inst_installed: "installiert",
   inst_path: "Zielordner",
   inst_t_new: "✓ Neuer Ordner, wird angelegt.",
@@ -589,12 +589,8 @@ de: {
   inst_shelly_hint: "Die Shelly-Scripte liegen als Vorlage mit bei: Controller\\zerooutput_multi_kvs_mini.js und zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Ohne eigene Einstellungen – zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt der Configurator.",
   inst_err_missing: "{parts} ist im Paket des neuesten Releases ({tag}) noch nicht enthalten. Kommt mit dem nächsten Release – bis dahin abwählen.",
   inst_stat_hint: "Statistik-Auswertung: {pre}Logs (shelly_debug_*.log) in den Ordner stat legen, dann stat\\auswertung\\analyse.cmd starten. Der Bericht entsteht als bericht.html.",
-  inst_stat_pandas: "Zuerst einmalig pandas installieren: {cmd}.",
-  inst_stat_pandas_generic: "Einmalig pandas installieren, falls noch nicht vorhanden (py -m pip install pandas, Python ab 3.8).",
   inst_stat_py_old: "Für die Statistik-Auswertung ist Python {v} zu alt, nötig ist {min} oder neuer.",
   inst_stat_py_old_short: "Python {v} ist dafür zu alt, nötig ist {min} oder neuer.",
-  inst_pandas_ok: "✓ pandas {v} gefunden (für die Statistik-Auswertung)",
-  inst_pandas_missing: "pandas fehlt – nur für die Statistik-Auswertung nötig. Nachinstallieren:",
   inst_poller_hint: "Script Poller: im Ordner Script_poller zuerst die Shelly-IP in config_log_grabber.json bzw. config_status_poller.json eintragen, dann logger.cmd bzw. monitor.cmd starten.",
   inst_err: "Fehler: {msg}",
   dl_h2: "Downloads (neuestes Release)",
@@ -715,6 +711,23 @@ de: {
   memcheck_ok: "✓ {mem_free} Bytes frei auf {ip} — passt.",
   memcheck_low: "⚠️ Nur {mem_free} Bytes frei auf {ip} — evtl. knapp für ein weiteres Script.",
   dev_test_title: "Öffnet den Report des Speichers (/properties/report) in einem neuen Tab",
+  dev_ip_hint: "IP-Adresse des Speichers. Nur für eine Bridge eines anderen Anbieters mit Port und Name, z. B. 192.168.178.20:8090/hyper (ohne Unterstützung für die Regelgüte).",
+  scan_btn: "🔍 Speicher suchen und Werte holen",
+  scan_busy: "Suche läuft … (einige Sekunden)",
+  scan_nohelper: "Speicher suchen geht nur mit dem Helfer. Ohne Helfer IP und Werte von Hand eintragen.",
+  scan_none: "Kein Speicher gefunden in {nets}. Speicher im WLAN und eingeschaltet? Steht er in einem anderen Netz, IP von Hand eintragen.",
+  scan_found: "{n} Speicher gefunden in {nets}:",
+  scan_vals: "SoC {soc} % · Entladen {out} W · Laden {inp} W · Reserve (minSoc) {min} % · Ladegrenze (maxSoc) {max} %",
+  scan_new: "neu",
+  scan_same: "eingetragen als „{label}“, Werte gleich",
+  scan_diff: "eingetragen als „{label}“, abweichend: {diff}",
+  scan_add: "Hinzufügen",
+  scan_apply: "Werte übernehmen",
+  scan_apply_all: "Alle übernehmen",
+  scan_note: "Werte vom Gerät: Entladen = am Gerät eingestellte Einspeisegrenze (inverseMaxPower), Laden = höchste Ladeleistung am Gerät (chargeMaxLimit). Bitte prüfen, bevor du weitergehst.",
+  scan_socset: "Ladegrenze am Gerät unter 100 %: Auto-Kalibrierung und die Meldung „voll“ funktionieren dann nicht.",
+  scan_err: "Suche fehlgeschlagen: {msg}",
+  scan_oldhelper: "Speicher suchen braucht den Helfer ab 3.5.0. Bitte den Helfer aktualisieren und neu starten.",
   dev_test_invalid: "Bitte zuerst eine gültige IP eingeben",
   memcheck_total_ok: "✓ {total} Bytes Gesamtspeicher auf {ip} — passt.",
   memcheck_total_low: "⚠️ Nur {total} Bytes Gesamtspeicher auf {ip} — weniger als der Standard-Heap.",
@@ -1073,7 +1086,7 @@ en: {
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Log recording plus memory and CPU of the Shelly scripts over a longer time",
   inst_part_stat: "Statistics analysis",
-  inst_part_stat_d: "Analyse controller logs: daily values, control quality, report in the browser (needs pandas)",
+  inst_part_stat_d: "Analyse controller logs: daily values, control quality, report in the browser (Python 3.8 or newer)",
   inst_installed: "installed",
   inst_path: "Target folder",
   inst_t_new: "✓ New folder, will be created.",
@@ -1098,12 +1111,8 @@ en: {
   inst_shelly_hint: "The Shelly scripts are included as templates: Controller\\zerooutput_multi_kvs_mini.js and zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Without your own settings – to adapt them by hand, fill in the CONFIG block. The configurator creates and uploads fully configured scripts.",
   inst_err_missing: "{parts} is not yet included in the package of the latest release ({tag}). It comes with the next release – untick it until then.",
   inst_stat_hint: "Statistics analysis: {pre}Put the logs (shelly_debug_*.log) into the stat folder, then start stat\\auswertung\\analyse.cmd. The report is written as bericht.html.",
-  inst_stat_pandas: "First install pandas once: {cmd}.",
-  inst_stat_pandas_generic: "Install pandas once if not yet present (py -m pip install pandas, Python 3.8 or newer).",
   inst_stat_py_old: "Python {v} is too old for the statistics analysis, {min} or newer is needed.",
   inst_stat_py_old_short: "Python {v} is too old for it, {min} or newer is needed.",
-  inst_pandas_ok: "✓ pandas {v} found (for the statistics analysis)",
-  inst_pandas_missing: "pandas is missing – only needed for the statistics analysis. Install it:",
   inst_poller_hint: "Script Poller: in the Script_poller folder first enter the Shelly IP in config_log_grabber.json or config_status_poller.json, then start logger.cmd or monitor.cmd.",
   inst_err: "Error: {msg}",
   dl_h2: "Downloads (latest release)",
@@ -1224,6 +1233,23 @@ en: {
   memcheck_ok: "✓ {mem_free} bytes free on {ip} — looks fine.",
   memcheck_low: "⚠️ Only {mem_free} bytes free on {ip} — might be tight for another script.",
   dev_test_title: "Opens the battery’s report (/properties/report) in a new tab",
+  dev_ip_hint: "IP address of the battery. Only for a third-party bridge with port and name, e.g. 192.168.178.20:8090/hyper (control quality not supported).",
+  scan_btn: "🔍 Find batteries and read values",
+  scan_busy: "Searching … (a few seconds)",
+  scan_nohelper: "Finding batteries only works with the helper. Without it, enter IP and values by hand.",
+  scan_none: "No battery found in {nets}. Is the battery on and in the Wi-Fi? If it is in another network, enter the IP by hand.",
+  scan_found: "{n} batteries found in {nets}:",
+  scan_vals: "SoC {soc} % · discharge {out} W · charge {inp} W · reserve (minSoc) {min} % · charge limit (maxSoc) {max} %",
+  scan_new: "new",
+  scan_same: "entered as “{label}”, same values",
+  scan_diff: "entered as “{label}”, different: {diff}",
+  scan_add: "Add",
+  scan_apply: "Apply values",
+  scan_apply_all: "Apply all",
+  scan_note: "Values from the device: discharge = feed-in limit set on the device (inverseMaxPower), charge = maximum charge power on the device (chargeMaxLimit). Please check before you continue.",
+  scan_socset: "Charge limit on the device below 100 %: auto calibration and the “full” message will not work.",
+  scan_err: "Search failed: {msg}",
+  scan_oldhelper: "Finding batteries needs helper 3.5.0 or later. Please update and restart the helper.",
   dev_test_invalid: "Please enter a valid IP first",
   memcheck_total_ok: "✓ {total} bytes total memory on {ip} — fine.",
   memcheck_total_low: "⚠️ Only {total} bytes total memory on {ip} — less than the standard heap.",
@@ -1582,7 +1608,7 @@ fr: {
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Enregistrement des journaux ainsi que mémoire et CPU des scripts Shelly sur une longue durée",
   inst_part_stat: "Analyse statistique",
-  inst_part_stat_d: "Analyser les journaux du contrôleur\u00a0: valeurs journalières, qualité de régulation, rapport dans le navigateur (nécessite pandas)",
+  inst_part_stat_d: "Analyser les journaux du contrôleur\u00a0: valeurs journalières, qualité de régulation, rapport dans le navigateur (Python 3.8 ou plus récent)",
   inst_installed: "installé",
   inst_path: "Dossier cible",
   inst_t_new: "✓ Nouveau dossier, il sera créé.",
@@ -1607,12 +1633,8 @@ fr: {
   inst_shelly_hint: "Les scripts Shelly sont inclus comme modèles\u00a0: Controller\\zerooutput_multi_kvs_mini.js et zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Sans vos propres réglages – pour les adapter à la main, remplir le bloc CONFIG. Le configurateur crée et téléverse des scripts entièrement configurés.",
   inst_err_missing: "{parts} n’est pas encore inclus dans le paquet de la dernière version ({tag}). Arrive avec la prochaine version – le décocher d’ici là.",
   inst_stat_hint: "Analyse statistique\u00a0: {pre}Placer les journaux (shelly_debug_*.log) dans le dossier stat, puis lancer stat\\auswertung\\analyse.cmd. Le rapport est créé sous bericht.html.",
-  inst_stat_pandas: "Installer d’abord pandas une fois\u00a0: {cmd}.",
-  inst_stat_pandas_generic: "Installer pandas une fois s’il n’est pas encore présent (py -m pip install pandas, Python 3.8 ou plus récent).",
   inst_stat_py_old: "Python {v} est trop ancien pour l’analyse statistique, il faut {min} ou plus récent.",
   inst_stat_py_old_short: "Python {v} est trop ancien pour cela, il faut {min} ou plus récent.",
-  inst_pandas_ok: "✓ pandas {v} trouvé (pour l’analyse statistique)",
-  inst_pandas_missing: "pandas manque – nécessaire uniquement pour l’analyse statistique. L’installer\u00a0:",
   inst_poller_hint: "Script Poller\u00a0: dans le dossier Script_poller, saisir d’abord l’IP du Shelly dans config_log_grabber.json ou config_status_poller.json, puis lancer logger.cmd ou monitor.cmd.",
   inst_err: "Erreur\u00a0: {msg}",
   dl_h2: "Téléchargements (dernière version)",
@@ -1733,6 +1755,23 @@ fr: {
   memcheck_ok: "✓ {mem_free} octets libres sur {ip} — c'est bon.",
   memcheck_low: "⚠️ Seulement {mem_free} octets libres sur {ip} — pourrait être juste pour un script de plus.",
   dev_test_title: "Ouvre le rapport de la batterie (/properties/report) dans un nouvel onglet",
+  dev_ip_hint: "Adresse IP de la batterie. Seulement pour un pont d’un autre fournisseur avec port et nom, p. ex. 192.168.178.20:8090/hyper (qualité de régulation non garantie).",
+  scan_btn: "🔍 Chercher les batteries et lire les valeurs",
+  scan_busy: "Recherche en cours … (quelques secondes)",
+  scan_nohelper: "La recherche ne fonctionne qu’avec l’assistant. Sans lui, saisis l’IP et les valeurs à la main.",
+  scan_none: "Aucune batterie trouvée dans {nets}. Batterie allumée et dans le Wi-Fi ? Si elle est dans un autre réseau, saisis l’IP à la main.",
+  scan_found: "{n} batteries trouvées dans {nets} :",
+  scan_vals: "SoC {soc} % · décharge {out} W · charge {inp} W · réserve (minSoc) {min} % · limite de charge (maxSoc) {max} %",
+  scan_new: "nouvelle",
+  scan_same: "saisie comme « {label} », valeurs identiques",
+  scan_diff: "saisie comme « {label} », différences : {diff}",
+  scan_add: "Ajouter",
+  scan_apply: "Reprendre les valeurs",
+  scan_apply_all: "Tout reprendre",
+  scan_note: "Valeurs de l’appareil : décharge = limite d’injection réglée sur l’appareil (inverseMaxPower), charge = puissance de charge maximale de l’appareil (chargeMaxLimit). Vérifie-les avant de continuer.",
+  scan_socset: "Limite de charge de l’appareil sous 100 % : l’auto-calibrage et le message « plein » ne fonctionnent alors pas.",
+  scan_err: "Échec de la recherche : {msg}",
+  scan_oldhelper: "La recherche nécessite l’assistant 3.5.0 ou plus récent. Mets à jour et redémarre l’assistant.",
   dev_test_invalid: "Saisis d'abord une adresse IP valide",
   memcheck_total_ok: "✓ {total} octets de mémoire totale sur {ip} — c’est bon.",
   memcheck_total_low: "⚠️ Seulement {total} octets de mémoire totale sur {ip} — moins que le tas standard.",
@@ -2055,7 +2094,7 @@ function deviceCard(d, idx){
       <div>
         <label class="first">${t('dev_ip_field')}</label>
         <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" value="${d.ip}" placeholder="192.168.178.143" style="flex:1; min-width:0;" oninput="updateDevice(${idx},'ip',this.value)">
+          <input type="text" value="${d.ip}" placeholder="192.168.178.143" title="${t('dev_ip_hint')}" style="flex:1; min-width:0;" oninput="updateDevice(${idx},'ip',this.value)">
           <button type="button" class="btn" style="white-space:nowrap; flex:none;" title="${t('dev_test_title')}" onclick="testDeviceIp(${idx})">${t('btn_test_url')}</button>
         </div>
       </div>
@@ -2151,6 +2190,13 @@ function detectProductType(obj){
 
 function isValidIp(ip){
   return typeof ip === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip.trim());
+}
+// Adresse eines Speichers: IPv4, optional mit Port und einem Pfad-Abschnitt
+// fuer Bridges anderer Anbieter (z. B. 192.168.1.20:8090/hyper). Controller
+// und zendash setzen die Adresse nur vor /properties/... - nur fuer Speicher,
+// Shelly-Adressen bleiben reine IPv4.
+function isValidDevAddr(ip){
+  return typeof ip === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d{1,5})?(\/[A-Za-z0-9_-]+)?$/.test(ip.trim());
 }
 
 // Findet ein Gerät per IP in state.devices oder legt es neu an; wendet dann
@@ -2283,7 +2329,7 @@ function applyConfigText(raw){
   if(!type) return { ok: false, error: t('import_err_unknown_type') };
   // unvollständige/unbenutzte Platzhalter-Geräte (noch keine echte IP) vor
   // dem Merge entfernen, sonst blieben sie neben den importierten stehen
-  state.devices = state.devices.filter(d => isValidIp(d.ip));
+  state.devices = state.devices.filter(d => isValidDevAddr(d.ip));
 
   if(type === 'controller') applyControllerImport(obj);
   else applyZdwImport(obj);
@@ -2440,11 +2486,105 @@ function renderDevices(){
   <div class="panel">
     <h2>${t('dev_h2')}</h2>
     <p class="hint">${hint}</p>
+    ${renderDevScan()}
     <div id="deviceList">
       ${state.devices.map((d,i)=>deviceCard(d,i)).join("")}
     </div>
     <button class="add-btn" onclick="addDevice()">${t('dev_add_button')}</button>
   </div>`;
+}
+
+// ---------- Speicher suchen und Werte holen (Helfer /api/scan) ----------
+// Ein Knopf fuer beides: der Helfer sucht Speicher im Heimnetz und liest
+// die Werte aus deren Report, auch fuer schon eingetragene Adressen (Bridge).
+// Uebernommen wird nur auf Klick, nie still.
+const devScan = { busy: false, error: '', result: null };
+function scanLabel(product){
+  const m = /^solarFlow(.*)$/i.exec(product || '');
+  if(!m) return product || 'SF';
+  return ('SF' + m[1]).replace(/(\d)(Pro|AC|Plus)$/i, '$1 $2');
+}
+function scanFields(f){
+  const o = {};
+  if(f.maxOutput > 0) o.maxOutput = f.maxOutput;
+  if(f.maxInputPower > 0) o.maxInputPower = f.maxInputPower;
+  if(f.minSoc >= 5 && f.minSoc <= 100) o.minSoc = f.minSoc;
+  if(f.maxSoc >= 5 && f.maxSoc <= 100) o.maxSoc = f.maxSoc;
+  return o;
+}
+function scanDiff(d, f){
+  const o = scanFields(f), out = [];
+  Object.keys(o).forEach(function(k){
+    if(k === 'maxInputPower' && !d.reverse) return;   // zaehlt nur mit "Laden vom Netz"
+    if(num(d[k], NaN) !== o[k]) out.push(k + ' ' + (d[k] ?? '–') + ' → ' + o[k]); });
+  return out;
+}
+async function scanDevices(){
+  if(devScan.busy) return;
+  const addrs = [state.runtime.ctr_kvs, state.runtime.apidash_watch, state.gridSourceIp]
+    .concat(state.devices.map(function(d){ return d.ip; }))
+    .map(function(a){ return String(a || '').trim(); })
+    .filter(function(a){ return isValidDevAddr(a); });
+  devScan.busy = true; devScan.error = ''; devScan.result = null; render();
+  try{
+    devScan.result = await helperGet('/api/scan?addr=' + encodeURIComponent(addrs.join(',')));
+  } catch(e){
+    devScan.error = t('scan_err', { msg: e.message });
+  }
+  devScan.busy = false; render();
+}
+function applyScan(i, noRender){
+  const f = ((devScan.result || {}).devices || [])[i];
+  if(!f) return;
+  let d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; });
+  if(!d){
+    d = state.devices.find(function(x){ return !isValidDevAddr(String(x.ip || '').trim()); });
+    if(!d){
+      d = { label: '', ip: '', maxOutput: 800, minSoc: 15, maxSoc: 100, reverse: false, maxInputPower: undefined, wdEnabled: true };
+      state.devices.push(d);
+    }
+    let base = scanLabel(f.product), label = base, n = 2;
+    while(state.devices.some(function(x){ return x !== d && x.label === label; })) label = base + ' ' + (n++);
+    d.label = label; d.ip = f.ip;
+  }
+  Object.assign(d, scanFields(f));
+  if(!noRender) render();
+}
+function applyScanAll(){
+  ((devScan.result || {}).devices || []).forEach(function(f, i){ applyScan(i, true); });
+  render();
+}
+function renderDevScan(){
+  if(!helperAvailable) return `<p class="hint">${t('scan_nohelper')}</p>`;
+  if(!helperHas('device_scan')) return `<p class="hint">${t('scan_oldhelper')}</p>`;
+  const r = devScan.result, list = (r && r.devices) || [];
+  const nets = r ? escapeHtml((r.nets || []).join(', ') || '–') : '';
+  let html = `<div style="margin:0 0 14px;">
+    <button type="button" class="btn" onclick="scanDevices()" ${devScan.busy ? 'disabled' : ''}>${devScan.busy ? '<span class="spinner"></span>' + t('scan_busy') : t('scan_btn')}</button>`;
+  if(devScan.error) html += `<p class="error" style="margin-top:8px;">${escapeHtml(devScan.error)}</p>`;
+  if(r && !list.length) html += `<p class="hint" style="margin-top:8px;">${t('scan_none', { nets: nets })}</p>`;
+  if(list.length){
+    html += `<p class="hint" style="margin-top:8px;">${t('scan_found', { n: list.length, nets: nets })}</p><div>`;
+    list.forEach(function(f, i){
+      const d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; });
+      const diff = d ? scanDiff(d, f) : [];
+      const st = !d ? t('scan_new') : (diff.length ? t('scan_diff', { label: escapeHtml(d.label), diff: escapeHtml(diff.join(', ')) }) : t('scan_same', { label: escapeHtml(d.label) }));
+      const v = function(x){ return x === null || x === undefined ? '?' : escapeHtml(String(x)); };
+      html += `<div class="device-card" style="padding:10px 12px; margin:6px 0;">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <b>${escapeHtml(scanLabel(f.product))}</b><span>${escapeHtml(f.ip)}</span>
+          <span class="hint" style="margin:0; flex:1; min-width:200px;">${st}</span>
+          ${(!d || diff.length) ? `<button type="button" class="btn" onclick="applyScan(${i})">${d ? t('scan_apply') : t('scan_add')}</button>` : ''}
+        </div>
+        <div class="hint" style="margin:4px 0 0;">${t('scan_vals', { soc: v(f.soc), out: v(f.maxOutput), inp: v(f.maxInputPower), min: v(f.minSoc), max: v(f.maxSoc) })}</div>
+        ${(f.maxSoc !== null && f.maxSoc < 100) ? `<div class="hint" style="margin:4px 0 0; color:var(--danger);">${t('scan_socset')}</div>` : ''}
+      </div>`;
+    });
+    html += `</div><p class="hint">${t('scan_note')}</p>`;
+    if(list.filter(function(f){ const d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; }); return !d || scanDiff(d, f).length; }).length > 1)
+      html += `<button type="button" class="btn" onclick="applyScanAll()">${t('scan_apply_all')}</button>`;
+  }
+  return html + '</div>';
 }
 
 // ---------- Step: Netzquelle (Controller + zenDash-API) ----------
@@ -2617,7 +2757,7 @@ function testGridUrl(){
 // so sieht der Nutzer sofort, ob hinter der IP der richtige Solarflow steckt.
 function testDeviceIp(idx){
   const ip = String((state.devices[idx] || {}).ip || '').trim();
-  if(!isValidIp(ip)){ showTestHint(t('dev_test_invalid')); return; }
+  if(!isValidDevAddr(ip)){ showTestHint(t('dev_test_invalid')); return; }
   window.open('http://' + ip + '/properties/report', '_blank', 'noopener');
 }
 function showTestHint(msg){
@@ -4400,22 +4540,15 @@ function instCopy(i){
   });
 }
 
-// pandas für die Statistik-Auswertung (Helfer ab 3.4.2 meldet py.pandas).
-// Ältere Helfer melden das Feld nicht: dann keine Zeile.
-function instPandasCmd(py){ return (py.cmd || 'python3') + ' -m pip install pandas'; }
-function instPandasLine(py){
-  if(!py.found || !('pandas' in py)) return '';
-  if(py.stat_ok === false) return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_stat_py_old', {v: py.version, min: py.stat_min}))}</p>`;
-  if(py.pandas) return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_pandas_ok', {v: py.pandas}))}</p>`;
-  return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_pandas_missing'))} <code>${escapeHtml(instPandasCmd(py))}</code></p>`;
+// Statistik-Auswertung: braucht nur Python ab 3.8 (ab Auswertung 2.0.0 ohne pandas).
+// Helfer ab 3.4.2 melden py.stat_ok, ältere nicht: dann keine Zeile.
+function instStatLine(py){
+  if(!py.found || py.stat_ok !== false) return '';
+  return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_stat_py_old', {v: py.version, min: py.stat_min}))}</p>`;
 }
 function instStatHint(py){
   py = py || {};
-  let pre = '';
-  if('pandas' in py && py.found){
-    if(py.stat_ok === false) pre = t('inst_stat_py_old_short', {v: py.version, min: py.stat_min}) + ' ';
-    else if(!py.pandas) pre = t('inst_stat_pandas', {cmd: instPandasCmd(py)}) + ' ';
-  } else pre = t('inst_stat_pandas_generic') + ' ';
+  const pre = (py.found && py.stat_ok === false) ? t('inst_stat_py_old_short', {v: py.version, min: py.stat_min}) + ' ' : '';
   return `<p class="hint" style="margin-top:8px;">${escapeHtml(t('inst_stat_hint', {pre: pre}))}</p>`;
 }
 
@@ -4432,7 +4565,7 @@ function renderInstallPanel(){
     html += `<div class="note" style="margin:0 0 10px;">${escapeHtml(py.found ? t('inst_py_old', {v: py.version, min: py.min}) : t('inst_py_none', {min: py.min}))}
       ${pyLink} · <a href="#" onclick="instLoad(); return false;" style="color:inherit;">${t('inst_recheck')}</a></div>`;
   }
-  html += instPandasLine(py);
+  html += instStatLine(py);
   html += c.release
     ? `<p class="hint">${escapeHtml(t('inst_rel', {tag: c.release.tag}))}</p>`
     : `<p class="error">${escapeHtml(t('inst_rel_err', {msg: c.release_error || '?'}))}</p>`;
@@ -5181,7 +5314,7 @@ function validateStepById(id){
       return '';
     }
     case 'devices':
-      return state.devices.length > 0 && state.devices.every(d => isValidIp(d.ip) && (!needsFullDevice() || d.maxOutput>0)) ? '' : 'nav_err_generic';
+      return state.devices.length > 0 && state.devices.every(d => isValidDevAddr(d.ip) && (!needsFullDevice() || d.maxOutput>0)) ? '' : 'nav_err_generic';
     case 'gridsource':
       if(state.gridSource==='remote') return isValidIp(state.gridSourceIp) ? '' : 'nav_err_generic';
       if(state.gridSource==='http_json') return (state.gridSourceUrl && state.gridSourceUrl.indexOf('<') < 0 && gridFieldValid(state.gridSourceField)) ? '' : 'nav_err_httpjson';
