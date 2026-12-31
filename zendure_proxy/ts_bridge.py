@@ -1,3 +1,6 @@
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """
 Cloud-Bridge fuer zendure_proxy.py: ThingSpeak und ThingsBoard
 ==============================================================
@@ -62,7 +65,7 @@ import urllib.request
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "9.3.0"
+VERSION = "9.4.0"
 
 TS_URL = "https://api.thingspeak.com/update"
 TS_FILE = "zendure_thingspeak_config.json"

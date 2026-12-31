@@ -1,3 +1,6 @@
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """
 Berichtsstatistik im Dashboard-Proxy (ab 8.10.0)
 ================================================
@@ -47,7 +50,7 @@ import zlib
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "9.3.0"
+VERSION = "9.4.0"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"

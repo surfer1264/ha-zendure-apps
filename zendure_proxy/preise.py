@@ -1,3 +1,6 @@
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """Boersenstrompreise (EPEX Day-Ahead) fuer den Zendure-Proxy (ab 8.2.0).
 
 Optionales Modul neben zendure_proxy.py (wie ts_bridge.py und zeitplan.py).
@@ -45,7 +48,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "9.3.0"
+VERSION = "9.4.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
