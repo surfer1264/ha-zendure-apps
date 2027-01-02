@@ -24,6 +24,7 @@ werden genauso gelesen. Ändern sich Einstellungen oder Version, wird automatisc
 Erzeugt im Arbeitsordner (Standard: Ordner dieses Skripts):
     verlauf_15min.csv  15-Minuten-Mittel: Netzsaldo, Speicher-Ausgang, SOC und Ausgang je Gerät
     tage.csv           Tageswerte: Energie, SOC-Spanne, Regelgüte (gegen den jeweils gültigen Sollwert),
+                       ab 2.3.0 getrennt für Entladen (regel_...) und Laden (regel_laden_...),
                        Sollwert, Stellbefehle, Störungen, Sparmodus, Zyklusdauer (ab Controller 5.2.6),
                        Klassen der Zyklusdauer zyklus_k0..k6 (ab Controller 5.3.6)
     tagesprofil.csv    Je Uhrzeit-Stunde: Netzsaldo und Speicher-Ausgang (Mittel und Verteilung über die Tage),
@@ -58,10 +59,10 @@ import unicodedata
 import zlib
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
-RECHEN_VERSION = "2.2.0"
+RECHEN_VERSION = "2.3.0"
 
 # =============================================================================
 # EINSTELLUNGEN – nur hier anpassen
@@ -205,7 +206,10 @@ R_SOLL_KVS = re.compile(r"KVS zdmc_setpoint: Wert uebernommen \((-?\d+) -> (-?\d
 # Zeilen (z. B. "gestartet") im Log fehlen. Zeilen innerhalb NEUSTART_ABSTAND_S = ein Neustart.
 # Startblock: Anzahl der Geräte und je Gerät maxOutput
 R_GERAETE = re.compile(r"\] Geraete    : (\d+)")
-R_MAXOUT = re.compile(r"\]   - \[dev(\d+)\] .*, maxOutput (\d+) W, Laden vom Netz ")
+R_MAXOUT = re.compile(r"\]   - \[dev(\d+)\] .*, maxOutput (\d+) W, Laden vom Netz (?:ja \(maxInput (\d+) W)?")  # ab 2.3.0 auch maxInput
+# v2.3.0: Manuelles Laden. Der Regler pausiert, solche Takte zählen nicht für die Regelgüte beim Laden.
+# Gerätezeile bis Controller 5.4.2 "<Gerät>: manuelles Laden aktiv (750 W) ...", ab 5.4.3 "... (manuelles Laden)" am Ende
+R_MANUELL = re.compile(TS + r"  \S.*(?:: manuelles Laden aktiv \(| \(manuelles Laden\)\s*$)")
 R_START = re.compile(r"\] (Multi-Device Controller gestartet|Version \d|Geraete    :|Interval   :|Watchdog   :|Setpoint   :)")
 EREIGNISSE = [
     ("nicht_erreichbar", "Geraet nicht erreichbar"),
@@ -458,30 +462,33 @@ def im_zeitraum(tag):
 # ============================================================================ Ein Log auswerten
 def zustand_anfang():
     """Zustand, der von einem Log ins nächste weiterläuft."""
-    return {"pause": 0, "soll": SOLLWERT_START_W, "start": None, "max_w": None}
+    return {"pause": 0, "soll": SOLLWERT_START_W, "start": None, "max_w": None, "max_in": None}
 
 
 def lesen(pfad, zustand):
     """Liest ein Log. zustand = vom Vortag offene Sparmodus-Takte, gültiger Sollwert, letzte Startzeile,
-    Summe maxOutput aus dem letzten vollständigen Startblock.
+    Summe maxOutput und (ab 2.3.0) Summe maxInput aus dem letzten vollständigen Startblock.
     Liefert Rohdaten und den Zustand am Ende des Logs."""
     netz, dev, ev = [], [], []
     takte, gespart, zyklen = {}, {}, {}
     pause, soll, start = zustand["pause"], zustand["soll"], zustand["start"]
     max_w, anzahl, max_je = zustand.get("max_w"), 0, {}
+    max_in, in_je, manuell = zustand.get("max_in"), {}, set()      # v2.3.0: Regelgüte beim Laden
     start_text = start
     start_t = sek(start) if start else None
     with oeffnen(pfad) as fh:
         for l in fh:
             m = R_NETZ.match(l)
             if m:
-                netz.append((m[1], int(m[2]), int(m[3]), soll, max_w))
+                netz.append((m[1], int(m[2]), int(m[3]), soll, max_w, max_in))
                 tag = m[1][:10]
                 takte[tag] = takte.get(tag, 0) + 1
                 if pause > 0:
                     gespart[tag] = gespart.get(tag, 0) + 1
                     pause -= 1
                 continue
+            if "manuelles Laden" in l and R_MANUELL.match(l):
+                manuell.add(len(netz) - 1)             # kein continue: ab 5.4.3 folgt die Auswertung als Gerätezeile
             m = R_DEV.match(l)
             if m:
                 dev.append((m[1], m[2], None if m[3] == "n/a" else int(m[3]), int(m[6]), len(netz) - 1))  # letzte Zahl = Takt-Nr.
@@ -517,13 +524,15 @@ def lesen(pfad, zustand):
                     soll = int(s[1])
                 s = R_GERAETE.search(l)
                 if s:
-                    anzahl, max_je = int(s[1]), {}
+                    anzahl, max_je, in_je = int(s[1]), {}, {}
                 continue
             m = R_MAXOUT.search(l)
             if m:
                 max_je[int(m[1])] = int(m[2])
+                in_je[int(m[1])] = int(m[3] or 0)        # "Laden vom Netz nein" = 0
                 if anzahl and len(max_je) == anzahl:     # nur mit allen Geräten; fehlt eine Zeile, gilt der alte Wert
                     max_w = sum(max_je.values()) or None
+                    max_in = sum(in_je.values()) or None
                 continue
             m = R_SOLL_KVS.search(l)
             if m:
@@ -539,18 +548,18 @@ def lesen(pfad, zustand):
                 if text in l:
                     ev.append((l[1:20], key))
                     break
-    ende = {"pause": pause, "soll": soll, "start": start_text, "max_w": max_w}
-    return netz, dev, ev, takte, gespart, zyklen, ende
+    ende = {"pause": pause, "soll": soll, "start": start_text, "max_w": max_w, "max_in": max_in}
+    return netz, dev, ev, takte, gespart, zyklen, manuell, ende
 
 
 def auswerten(pfad, zustand):
     """Wertet ein Log aus. Ergebnis enthält nur Summen/Zählungen je Tag, aus denen sich alles exakt zusammensetzen lässt."""
-    netz, dev, ev, takte, gespart, zyklen, zustand_ende = lesen(pfad, zustand)
+    netz, dev, ev, takte, gespart, zyklen, manuell, zustand_ende = lesen(pfad, zustand)
     erg = {"zustand_ende": zustand_ende, "geraete": [], "takt": None, "tage": {}, "verlauf": None, "profil": [], "soc_hist": {}}
     if not netz:
         return erg
     # Takte (Netzsaldo-Zeilen) und Gerätezeilen nach Zeit, bei gleicher Zeit in Logreihenfolge
-    n = sorted(((t, w, ist, soll, nr, max_w) for nr, (t, w, ist, soll, max_w) in enumerate(netz)), key=lambda z: z[0])
+    n = sorted(((t, w, ist, soll, nr, max_w, max_in) for nr, (t, w, ist, soll, max_w, max_in) in enumerate(netz)), key=lambda z: z[0])
     soc_float = any(z[2] is None for z in dev)        # wie bisher: mit "SOC n/a" im Log sind SOC-Werte Kommazahlen
     d = sorted(dev, key=lambda z: z[0])
 
@@ -592,7 +601,7 @@ def auswerten(pfad, zustand):
     for z, dth in zip(n, dts):
         w, ist, soll, nr = z[1], z[2], z[3], z[4]
         x = tage_n.setdefault(z[0][:10], {"bezug": [], "einsp": [], "b_leer": [], "b_rest": [], "akt": [], "dt": [],
-                                          "soll": [], "abw": [], "satt": 0})
+                                          "soll": [], "abw": [], "abw_laden": [], "satt": 0})
         gk = (z[0][:10], z[5])
         if gk not in grenzen:
             grenzen[gk] = satt_grenze(*gk)
@@ -609,6 +618,10 @@ def auswerten(pfad, zustand):
         x["soll"].append(soll)
         if LEER_SCHWELLE_W < ist < satt:  # Regelgüte gegen den in jedem Takt gültigen Sollwert
             x["abw"].append(w - soll)
+        # v2.3.0: Regelgüte beim Laden, Gegenstück zum Entladen: Speicher lädt geregelt (nicht manuell) und liegt
+        # unter dem Ladelimit (Summe maxInput aus dem Startblock; nicht bekannt = ohne Grenze)
+        elif ist < -LEER_SCHWELLE_W and nr not in manuell and (z[6] is None or -ist < z[6] - SATT_ABSTAND_W):
+            x["abw_laden"].append(w - soll)
     geraet_tag = {}
     for g in geraete:
         gz = je_geraet[g]
@@ -626,14 +639,17 @@ def auswerten(pfad, zustand):
         ec[(t[:10], k)] = ec.get((t[:10], k), 0) + 1
     for tag in sorted(tage_n):
         x = tage_n[tag]
-        abw = x["abw"]
+        abw, abw_l = x["abw"], x["abw_laden"]
         eintrag = {"netzbezug_kwh": summe(x["bezug"]), "einspeisung_kwh": summe(x["einsp"]),
                    "bezug_speicher_aus_kwh": summe(x["b_leer"]), "bezug_regelrest_kwh": summe(x["b_rest"]),
                    "aktiv_gesamt_h": summe(x["akt"]), "erfasst_h": summe(x["dt"]),
                    "sollwert_min_w": float(min(x["soll"])), "sollwert_max_w": float(max(x["soll"])),
                    "regel_im_band_pct": sum(1 for v in abw if abs(v) <= BAND_W) / len(abw) * 100 if abw else None,
                    "regel_median_abw_w": median(abs(v) for v in abw),
-                   "regel_versatz_w": median(abw), "regel_grenze_w": float(x["satt"])}
+                   "regel_versatz_w": median(abw), "regel_grenze_w": float(x["satt"]),
+                   "regel_laden_im_band_pct": sum(1 for v in abw_l if abs(v) <= BAND_W) / len(abw_l) * 100 if abw_l else None,
+                   "regel_laden_median_abw_w": median(abs(v) for v in abw_l) if abw_l else None,
+                   "regel_laden_versatz_w": median(abw_l) if abw_l else None, "regel_laden_takte": len(abw_l)}
         eintrag["takte"] = takte.get(tag, 0)
         eintrag["gespart"] = gespart.get(tag, 0)
         eintrag["zyklen"] = zyklen.get(tag)
@@ -878,8 +894,10 @@ def zusammensetzen(ergebnisse):
             z["aktiv_" + k + "_h"] = f(a["akt"]) if a else nan
             lad += a["lad"] if a else 0
         z["netzladen_kwh"] = f(lad)
-        for c in ("regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "sollwert_min_w", "sollwert_max_w", "regel_grenze_w"):
+        for c in ("regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "sollwert_min_w", "sollwert_max_w", "regel_grenze_w",
+                  "regel_laden_im_band_pct", "regel_laden_median_abw_w", "regel_laden_versatz_w"):
             z[c] = f(x.get(c))
+        z["regel_laden_takte"] = x.get("regel_laden_takte")  # leer bei Archivtagen von vor 2.3.0
         for g, k in zip(geraete, keys):
             # Gerät an diesem Tag nicht im Log (noch nicht oder nicht mehr da): leer statt 0
             z["stellbefehle_" + k] = x["ereignisse"].get("stell:" + g, 0) if g in x["geraete"] else None
@@ -911,13 +929,14 @@ def zusammensetzen(ergebnisse):
     # Regelgüte bleibt leer, wenn an dem Tag kein Speicher im Regelbereich war (sonst sähe es nach 0 % aus);
     # Zyklusdauer bleibt leer bei Logs ohne Stundenzeile (Controller vor 5.2.6); Spalten der Einzelgeräte
     # bleiben leer, wenn das Gerät an dem Tag nicht im Log war. Alle anderen Lücken werden 0.
-    regel = ["regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "regel_grenze_w", "zyklus_avg_ms", "zyklus_max_ms",
+    regel = ["regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "regel_grenze_w", "regel_laden_im_band_pct",
+             "regel_laden_median_abw_w", "regel_laden_versatz_w", "regel_laden_takte", "zyklus_avg_ms", "zyklus_max_ms",
              "zyklus_interval_ms"] + [f"zyklus_k{i}" for i in range(ZYK_KLASSEN)]
     geraet_spalten = [c for k in keys for c in ("entladung_" + k + "_kwh", "soc_min_" + k, "soc_max_" + k,
                                                  "aktiv_" + k + "_h", "stellbefehle_" + k)]
     offen = set(regel + geraet_spalten)
     ganz = set(EREIGNIS_SPALTEN + ["stellbefehle_" + k for k in keys] + [f"zyklus_k{i}" for i in range(ZYK_KLASSEN)]
-               + ["takte_gesamt", "takte_ohne_abfrage", "takte_mit_abfrage", "vollstaendig"])
+               + ["takte_gesamt", "takte_ohne_abfrage", "takte_mit_abfrage", "vollstaendig", "regel_laden_takte"])
     tspalten = ["tag", "vollstaendig"] + [c for c in zeilen[0] if c not in ("tag", "vollstaendig")]
     tage_tab = []
     for z in zeilen:
@@ -1002,7 +1021,7 @@ def zusammensetzen(ergebnisse):
 
     # Kurzübersicht in der Konsole
     kurz = ["tag", "vollstaendig", "netzbezug_kwh", "entladung_gesamt_kwh", "sollwert_max_w", "regel_im_band_pct",
-            "nicht_erreichbar", "neustarts", "spar_anteil_pct"]
+            "regel_laden_im_band_pct", "nicht_erreichbar", "neustarts", "spar_anteil_pct"]
     tab = [[csv_wert(r[tspalten.index(c)]) or "NaN" for c in kurz] for r in tage_tab]
     breite = [max([len(c)] + [len(z[i]) for z in tab]) for i, c in enumerate(kurz)]
     print(" ".join(c.rjust(b) for c, b in zip(kurz, breite)))

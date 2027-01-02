@@ -180,7 +180,11 @@ def rechenweg(d):
                  f"Tageswert = Anteil dieser Takte mit |Abweichung| ≤ {c['band']} W. Tage ohne solche Takte bleiben leer.<br>"
                  "Sollwert aus dem Log: Startblock <code>Setpoint   : N W</code> und jede Änderung "
                  "<code>KVS zdmc_setpoint: Wert uebernommen (a -&gt; b)</code>; er gilt bis zur nächsten Änderung, auch über "
-                 "Mitternacht. Kennzahl oben: Mittel der Tageswerte.",
+                 "Mitternacht. Kennzahl oben: Mittel der Tageswerte.<br>"
+                 f"<b>Laden</b> (ab 2.3.0): gleiche Rechnung für Takte mit {summe} &lt; −{c['leer']} W. Nicht gezählt werden "
+                 "manuelles Laden (der Regler pausiert), Takte am Ladelimit (Summe <code>maxInput</code> aus dem Startblock "
+                 f"− {cfg.SATT_ABSTAND_W} W) und Ladestarts, solange der Speicher noch nicht lädt. "
+                 "Anzahl der Takte je Tag: Spalte <code>regel_laden_takte</code>.",
         "befehle": "Je Gerät und Tag die Anzahl der Logzeilen <code>&lt;Gerät&gt;: Leistung gesetzt</code>.",
         "fehler": "Je Tag die Anzahl der Logzeilen mit <code>Geraet nicht erreichbar</code>, <code>Takt uebersprungen</code> "
                   "bzw. <code>Watchdog-Timeout</code>. Neustarts stehen in <code>tage.csv</code> (Spalte "
@@ -467,7 +471,7 @@ __SCHRIFTEN__
       <div class="card chart" data-rw="deckung"><h3>Deckung durch Speicher</h3>
         <p>Prozent: Entladung ÷ (Entladung + Netzbezug).</p><div id="c-deckung"></div></div>
       <div class="card chart" data-rw="regel"><h3>Regelgüte</h3>
-        <p id="txt-regel"></p><div id="c-regel"></div></div>
+        <p id="txt-regel"></p><div class="legend" id="lg-regel"></div><div id="c-regel"></div></div>
       <div class="card chart" data-rw="befehle"><h3>Stellbefehle je Gerät</h3>
         <p>Gesendete „Leistung gesetzt“-Befehle pro Tag.</p>
         <div class="legend" id="lg-befehle"></div><div id="c-befehle"></div></div>
@@ -532,6 +536,8 @@ var G = D.geraete, V = D.verlauf, T = D.tage, MEHR = D.mehr;
 var LEER_TXT = MEHR ? 'Netzbezug bei leeren Speichern' : 'Netzbezug bei leerem Speicher';
 var NT = V.t.length;
 /* Zyklusdauer gibt es erst ab Controller 5.2.6 - ohne Daten bleibt die Karte ausgeblendet */
+/* v2.3.0: Regelgüte beim Laden, nur wenn an einem vollen Tag geregelt geladen wurde */
+var HAT_RL = (T.regel_laden_im_band_pct || []).some(function(v){ return v !== null; });
 var HAT_ZYK = (T.zyklus_max_ms || []).some(function(v){ return v !== null; });
 /* Klassen der Zyklusdauer gibt es erst ab Controller 5.3.6 (| s a/b/c/d/e/f/g in der Stundenzeile) */
 var HAT_ZYKK = (T.zyklus_k0 || []).some(function(v){ return v !== null; });
@@ -800,7 +806,7 @@ function katLinie(id, o){
       if (v !== null && !isNaN(v)) f.out.push('<circle cx="' + sx(i).toFixed(1) + '" cy="' + f.sy(v).toFixed(1) + '" r="3" style="fill:' + s.farbe + '"/>');
     });
   });
-  katFertig(id, o, f, function(i){ return o.serien.map(function(s){ return [s.name, o.yfmt(s.werte[i]) + o.einheit, s.farbe]; }); });
+  katFertig(id, o, f, o.tip || function(i){ return o.serien.map(function(s){ return [s.name, o.yfmt(s.werte[i]) + o.einheit, s.farbe]; }); });
 }
 
 /* ---------------- Zeitraum ---------------- */
@@ -883,15 +889,16 @@ function kennzahlen(idx){
     return;
   }
   var ent = summe('entladung_gesamt_kwh', idx), bez = summe('netzbezug_kwh', idx), leerB = summe('bezug_speicher_aus_kwh', idx);
-  var rgw = spalte('regel_im_band_pct', idx).filter(function(v){ return v !== null; });
-  var band = rgw.length ? rgw.reduce(function(s, v){ return s + v; }, 0) / rgw.length : null, deck = 100 * ent / (ent + bez), anteil = bez ? 100 * leerB / bez : null;
+  function mittel(name){ var w = spalte(name, idx).filter(function(v){ return v !== null; }); return w.length ? w.reduce(function(s, v){ return s + v; }, 0) / w.length : null; }
+  var band = mittel('regel_im_band_pct'), bandL = mittel('regel_laden_im_band_pct'), deck = 100 * ent / (ent + bez), anteil = bez ? 100 * leerB / bez : null;
   var spar = 100 * summe('takte_ohne_abfrage', idx) / summe('takte_gesamt', idx), akt = summe('aktiv_gesamt_h', idx) / idx.length;
   var zr = tageText(idx);
   var k = [
     [MEHR ? 'Aus Speichern entladen' : 'Aus Speicher entladen', f1(ent), 'kWh', zr + (MEHR ? ', alle Geräte' : ', ' + G[0].name)],
     ['Netzbezug', f1(bez), 'kWh', zr + ', Netzsaldo > 0'],
     ['Deckung durch Speicher', f0(deck), '%', 'Entladung ÷ (Entladung + Bezug)'],
-    ['Regelung im ±' + D.cfg.band + '-W-Band', f1(band), '%', 'solange ein Speicher einspeist'],
+    ['Regelung im ±' + D.cfg.band + '-W-Band', f1(band), '%', HAT_RL ? 'beim Entladen · beim Laden ' + (bandL === null ? '–' : f1(bandL) + ' %')
+      : 'solange ein Speicher einspeist'],
     ['Aktiv je Tag', f1(akt), 'h', MEHR ? 'mindestens ein Gerät gibt ab' : G[0].name + ' gibt ab'],
     ['Takte ohne Geräteabfrage', f0(spar), '%', 'durch Sparmodus eingespart']
   ];
@@ -957,8 +964,15 @@ function zeichne(){
   katLinie('c-deckung', mit({serien: [{name: 'Deckung', werte: spalte('deckung_pct', idx), farbe: S.s1}],
     yfmt: f0, einheit: ' %', ymin: 0, ymax: 100, w: WH, aria: 'Deckung pro Tag'}));
   var rg = spalte('regel_im_band_pct', idx), sp = spalte('spar_anteil_pct', idx);
-  katLinie('c-regel', mit({serien: [{name: 'Im ±' + D.cfg.band + '-W-Band', werte: rg, farbe: S.s1}],
-    yfmt: f0, einheit: ' %', ymin: unten(rg, 80), ymax: 100, w: WH, aria: 'Regelgüte pro Tag'}));
+  var rl = spalte('regel_laden_im_band_pct', idx), rlN = spalte('regel_laden_takte', idx);
+  katLinie('c-regel', mit({serien: HAT_RL ? [{name: 'Entladen', werte: rg, farbe: S.s1}, {name: 'Laden', werte: rl, farbe: S.s4}]
+      : [{name: 'Im ±' + D.cfg.band + '-W-Band', werte: rg, farbe: S.s1}],
+    tip: function(i){
+      function p(v){ return v === null ? '–' : f1(v) + ' %'; }
+      if (!HAT_RL) return [['Im ±' + D.cfg.band + '-W-Band', p(rg[i]), S.s1]];
+      return [['Entladen', p(rg[i]), S.s1], ['Laden', p(rl[i]) + (rlN[i] ? ' · ' + f0(rlN[i]) + (rlN[i] === 1 ? ' Takt' : ' Takte') : ''), S.s4]];
+    },
+    yfmt: f0, einheit: ' %', ymin: unten(rg.concat(rl), 80), ymax: 100, w: WH, aria: 'Regelgüte pro Tag'}));
   katLinie('c-befehle', mit({serien: G.map(function(g){ return {name: g.name, werte: spalte('stellbefehle_' + g.key, idx), farbe: g.farbe}; }),
     yfmt: f0, einheit: '', w: WH, aria: 'Stellbefehle pro Tag'}));
   katLinie('c-fehler', mit({serien: [{name: 'Nicht erreichbar', werte: spalte('nicht_erreichbar', idx), farbe: S.s3},
@@ -1109,6 +1123,7 @@ legende('lg-leistung', [['Netzsaldo', S.s3], [MEHR ? 'Speicher-Ausgang (Summe al
 legende('lg-energie', G.map(function(g){ return ['Entladung ' + g.name, g.farbe]; })
   .concat([[LEER_TXT, S.s3], ['Übriger Netzbezug', S.s4]]));
 legende('lg-aktiv', G.map(function(g){ return [g.name, g.farbe]; }).concat(MEHR ? [['Mindestens ein Gerät', S.mut]] : []));
+if (HAT_RL) legende('lg-regel', [['Entladen', S.s1], ['Laden', S.s4]]);
 legende('lg-befehle', G.map(function(g){ return [g.name, g.farbe]; }));
 legende('lg-fehler', [['Nicht erreichbar', S.s3], ['Takt übersprungen', S.s4], ['Watchdog', S.s5]]);
 if (HAT_ZYK){
@@ -1132,7 +1147,8 @@ document.getElementById('txt-aktiv').textContent = 'Summe aller Takte je Tag, in
   var a = lo.length ? Math.min.apply(null, lo) : 0, b = hi.length ? Math.max.apply(null, hi) : 0;
   var soll = a === b ? f0(a) + ' W' : f0(a) + ' bis ' + f0(b) + ' W';
   document.getElementById('txt-regel').textContent = 'Anteil der Takte mit |Netzsaldo − Sollwert| ≤ ' + D.cfg.band +
-    ' W, solange ein Speicher einspeist und nicht am Limit ist. Gemessen wird gegen den jeweils gültigen Sollwert (im Zeitraum ' +
+    ' W, solange ein Speicher einspeist' + (HAT_RL ? ' (Entladen) oder geregelt lädt (Laden)' : '') + ' und nicht am Limit ist. ' +
+    (HAT_RL ? 'Manuelles Laden zählt nicht. ' : '') + 'Gemessen wird gegen den jeweils gültigen Sollwert (im Zeitraum ' +
     soll + ').';
 })();
 document.getElementById('txt-takte').textContent = 'Regeltakte pro Tag (typisch ' + f0(D.cfg.takteTag) + ', also etwa alle ' + de(D.cfg.takt, D.cfg.takt % 1 ? 1 : 0) +

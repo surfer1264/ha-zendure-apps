@@ -295,7 +295,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.6.1";
+const APP_VERSION = "3.7.0";
 
 const I18N = {
 de: {
@@ -450,16 +450,20 @@ de: {
   result_grm_always2: "Export immer sperren",
   result_kvs: "KVS-Fernsteuerung (Controller):",
   result_interval: "Regel-Intervall (Controller):",
-  result_interval_rec: "{v} ms (Empfehlung bei {n} Gerät(en): {r} ms)",
-  int_warn: "Das Regel-Intervall (interval) steht auf {v} ms. Bei {n} Gerät(en) empfehlen wir {r} ms (3000 ms + 500 ms je Gerät): Die Geräte werden nacheinander abgefragt, mit jedem Gerät dauert ein Regeltakt länger.",
+  result_interval_rec: "{v} ms (Empfehlung bei {nd}: {r} ms)",
+  int_nd: "{n} Gerät(en)",
+  int_nd_br: "{n} Gerät(en), davon {b} Bridge",
+  int_f: "3000 ms + 500 ms je Gerät",
+  int_f_br: "3000 ms + 500 ms je Gerät + 500 ms je Bridge-Gerät",
+  int_warn: "Das Regel-Intervall (interval) steht auf {v} ms. Bei {nd} empfehlen wir {r} ms ({f}): Die Geräte werden nacheinander abgefragt, mit jedem Gerät dauert ein Regeltakt länger.",
   int_take_rec: "Empfehlung übernehmen ({r} ms)",
   int_keep: "Beibehalten ({v} ms)",
   int_own: "Anderer Wert (ms):",
   int_own_btn: "Übernehmen",
   int_own_err: "Bitte eine ganze Zahl ab 3000 eingeben.",
   int_h2: "Regel-Intervall (Controller)",
-  int_info_rec: "Eingestellt: {cur} ms – das ist die Empfehlung bei {n} Gerät(en) (3000 ms + 500 ms je Gerät; die Geräte werden nacheinander abgefragt). Ändern kannst du den Wert hier jederzeit.",
-  int_info_dev: "Eingestellt: {cur} ms. Empfehlung bei {n} Gerät(en): {r} ms (3000 ms + 500 ms je Gerät; die Geräte werden nacheinander abgefragt).",
+  int_info_rec: "Eingestellt: {cur} ms – das ist die Empfehlung bei {nd} ({f}; die Geräte werden nacheinander abgefragt). Ändern kannst du den Wert hier jederzeit.",
+  int_info_dev: "Eingestellt: {cur} ms. Empfehlung bei {nd}: {r} ms ({f}; die Geräte werden nacheinander abgefragt).",
   coffee_text: "Gefällt dir die Suite?",
   coffee_link: "Spendier mir einen Kaffee",
   result_rest: "Alles Übrige:",
@@ -845,6 +849,51 @@ de: {
   wd_tempReset: "Entwarnung unter (°C)",
   wd_range: "{min} – {max}, Standard {def}",
   wd_defaults_btn: "Standardwerte übernehmen",
+  xp_sum: "Experteneinstellungen",
+  xp_sum_diff: "{n} vom Standard abweichend",
+  xp_warn: "⚠️ Nur ändern, wenn du die Wirkung kennst. Falsche Werte führen zu Schwingen, Pendeln zwischen Laden und Entladen oder ausbleibenden Meldungen. Der Controller begrenzt die Werte beim Start zusätzlich auf diese Bereiche. Bei Fragen im Forum bitte abweichende Werte mit angeben. Bedeutung: {link}",
+  xp_unlock: "Ich weiß, was ich ändere",
+  xp_g_a: "Regelverhalten",
+  xp_g_a_hint: "Wie schnell der Controller nachregelt und wie lange er zwischen Laden und Entladen wartet.",
+  xp_g_b: "Start und Stopp",
+  xp_g_b_hint: "Ab welcher Leistung Entladen bzw. Laden beginnt und unter welcher es endet. Stopp muss kleiner als Start sein.",
+  xp_g_c: "Mehrere Geräte",
+  xp_g_c_hint: "Nur wirksam, wenn mehr als ein Speicher geregelt wird.",
+  xp_g_d: "Betrieb",
+  xp_g_d_hint: "Abfragen bei ruhigem Betrieb und Benachrichtigung bei Fehlern.",
+  xp_dampingFactor: "Dämpfung",
+  xp_dampingFactor_cd: "Kleiner = ruhiger, aber träger. Größer = schneller, neigt zum Schwingen.",
+  xp_jumpFactor: "Schnelle Flanke",
+  xp_jumpFactor_cd: "Faktor bei Sprüngen in Richtung weniger Export. Kleiner = vorsichtiger.",
+  xp_directionChangeHoldCycles: "Pause Richtungswechsel (Takte)",
+  xp_directionChangeHoldCycles_cd: "So viele Regeltakte Standby zwischen Laden und Entladen. Zu klein: Pendeln.",
+  xp_dischargeStartupPower: "Entladen Start (W)",
+  xp_dischargeStartupPower_cd: "Ab diesem Bedarf beginnt das Entladen.",
+  xp_dischargeStopPower: "Entladen Stopp (W)",
+  xp_dischargeStopPower_cd: "Unter dieser Leistung endet das Entladen.",
+  xp_reverseStartupPower: "Laden Start (W)",
+  xp_reverseStartupPower_cd: "Ab diesem Überschuss beginnt das Laden.",
+  xp_reverseStopPower: "Laden Stopp (W)",
+  xp_reverseStopPower_cd: "Unter dieser Leistung endet das Laden.",
+  xp_chargeResetMargin: "Laden wieder frei (%-Punkte)",
+  xp_chargeResetMargin_cd: "Nach „voll“ wird erst wieder geladen, wenn der SoC so weit unter der Ladegrenze (maxSoc) liegt. Nur bei gridReverse „Automatisch“.",
+  xp_concentrateHoldMinutes: "Haltezeit verteilt → ein Gerät (min)",
+  xp_concentrateHoldMinutes_cd: "So lange muss der Bedarf unter concentrateBelow bleiben, bevor nur noch ein Gerät arbeitet.",
+  xp_rebalance_socMargin: "SoC-Vorsprung für Wechsel (%-Punkte)",
+  xp_rebalance_socMargin_cd: "Das arbeitende Gerät wechselt erst, wenn ein anderes so viel mehr (Entladen) bzw. weniger (Laden) SoC hat.",
+  xp_idle: "Sparmodus: weniger Abfragen bei ruhigem Betrieb",
+  xp_idleSkip_cyclesUnchanged: "Ruhige Takte bis zum Aussetzen",
+  xp_idleSkip_cyclesUnchanged_cd: "So viele Takte in Folge innerhalb der Hysterese, bevor Geräteabfragen ausgesetzt werden.",
+  xp_idleSkip_maxSkipSeconds: "Höchstens aussetzen (s)",
+  xp_idleSkip_maxSkipSeconds_cd: "Spätestens nach dieser Zeit werden die Geräte wieder abgefragt.",
+  xp_errorThreshold: "Fehler bis Benachrichtigung",
+  xp_errorThreshold_cd: "So viele Fehler desselben Typs in Folge, bevor eine Nachricht gesendet wird.",
+  xp_diff: "weicht vom Standard ab",
+  xp_out: "außerhalb des Bereichs",
+  xp_defaults_btn: "Alle auf Standard",
+  nav_err_xp: "Bitte die Experteneinstellungen prüfen: Werte im angegebenen Bereich, Stopp kleiner als Start.",
+  result_xp: "Experteneinstellungen:",
+  result_xp_none: "Standard",
   nav_err_wd: "Bitte die Watchdog-Schwellen prüfen: alle Werte im erlaubten Bereich; Reset bei „Akku voll“ und Temperatur kleiner, bei der Zellspannung größer als der Meldewert.",
   result_wd: "Watchdog-Schwellen:",
   result_wd_value: "Akku voll {vs} % (Reset {er} %) · Zelle {vw} V (Reset {vr} V) · Temperatur {tw} °C (Reset {tr} °C)",
@@ -1009,16 +1058,20 @@ en: {
   result_grm_always2: "Always block export",
   result_kvs: "KVS remote control (Controller):",
   result_interval: "Control interval (Controller):",
-  result_interval_rec: "{v} ms (recommended for {n} device(s): {r} ms)",
-  int_warn: "The control interval (interval) is set to {v} ms. For {n} device(s) we recommend {r} ms (3000 ms + 500 ms per device): the devices are queried one after the other, so each device makes a control cycle take longer.",
+  result_interval_rec: "{v} ms (recommended for {nd}: {r} ms)",
+  int_nd: "{n} device(s)",
+  int_nd_br: "{n} device(s), {b} of them via bridge",
+  int_f: "3000 ms + 500 ms per device",
+  int_f_br: "3000 ms + 500 ms per device + 500 ms per bridge device",
+  int_warn: "The control interval (interval) is set to {v} ms. For {nd} we recommend {r} ms ({f}): the devices are queried one after the other, so each device makes a control cycle take longer.",
   int_take_rec: "Use recommendation ({r} ms)",
   int_keep: "Keep ({v} ms)",
   int_own: "Other value (ms):",
   int_own_btn: "Apply",
   int_own_err: "Please enter a whole number of at least 3000.",
   int_h2: "Control interval (Controller)",
-  int_info_rec: "Set to {cur} ms – this is the recommendation for {n} device(s) (3000 ms + 500 ms per device; the devices are queried one after the other). You can change the value here at any time.",
-  int_info_dev: "Set to {cur} ms. Recommendation for {n} device(s): {r} ms (3000 ms + 500 ms per device; the devices are queried one after the other).",
+  int_info_rec: "Set to {cur} ms – this is the recommendation for {nd} ({f}; the devices are queried one after the other). You can change the value here at any time.",
+  int_info_dev: "Set to {cur} ms. Recommendation for {nd}: {r} ms ({f}; the devices are queried one after the other).",
   coffee_text: "Do you like the suite?",
   coffee_link: "Buy me a coffee",
   result_rest: "Everything else:",
@@ -1404,6 +1457,51 @@ en: {
   wd_tempReset: "All clear below (°C)",
   wd_range: "{min} – {max}, default {def}",
   wd_defaults_btn: "Apply default values",
+  xp_sum: "Expert settings",
+  xp_sum_diff: "{n} differ from default",
+  xp_warn: "⚠️ Only change these if you know their effect. Wrong values cause oscillation, flipping between charging and discharging or missing notifications. The Controller also limits the values to these ranges at start. When asking in the forum, please state any values that differ. Meaning: {link}",
+  xp_unlock: "I know what I am changing",
+  xp_g_a: "Control behaviour",
+  xp_g_a_hint: "How fast the Controller corrects and how long it waits between charging and discharging.",
+  xp_g_b: "Start and stop",
+  xp_g_b_hint: "Power at which discharging or charging starts and below which it ends. Stop must be smaller than start.",
+  xp_g_c: "Several devices",
+  xp_g_c_hint: "Only effective when more than one storage unit is controlled.",
+  xp_g_d: "Operation",
+  xp_g_d_hint: "Polling during calm operation and notification on errors.",
+  xp_dampingFactor: "Damping",
+  xp_dampingFactor_cd: "Smaller = calmer but slower. Larger = faster, tends to oscillate.",
+  xp_jumpFactor: "Fast edge",
+  xp_jumpFactor_cd: "Factor for jumps towards less export. Smaller = more cautious.",
+  xp_directionChangeHoldCycles: "Pause on direction change (cycles)",
+  xp_directionChangeHoldCycles_cd: "Number of control cycles in standby between charging and discharging. Too small: flipping.",
+  xp_dischargeStartupPower: "Discharge start (W)",
+  xp_dischargeStartupPower_cd: "Discharging starts from this demand.",
+  xp_dischargeStopPower: "Discharge stop (W)",
+  xp_dischargeStopPower_cd: "Discharging ends below this power.",
+  xp_reverseStartupPower: "Charge start (W)",
+  xp_reverseStartupPower_cd: "Charging starts from this surplus.",
+  xp_reverseStopPower: "Charge stop (W)",
+  xp_reverseStopPower_cd: "Charging ends below this power.",
+  xp_chargeResetMargin: "Charging allowed again (points)",
+  xp_chargeResetMargin_cd: "After “full”, charging resumes only when the SoC is this far below the charge limit (maxSoc). Only with gridReverse “Automatic”.",
+  xp_concentrateHoldMinutes: "Hold time spread → one device (min)",
+  xp_concentrateHoldMinutes_cd: "The demand must stay below concentrateBelow this long before only one device works.",
+  xp_rebalance_socMargin: "SoC lead for switching (points)",
+  xp_rebalance_socMargin_cd: "The working device only changes when another one has this much more (discharging) or less (charging) SoC.",
+  xp_idle: "Saving mode: fewer queries during calm operation",
+  xp_idleSkip_cyclesUnchanged: "Calm cycles before pausing",
+  xp_idleSkip_cyclesUnchanged_cd: "Number of cycles in a row within the hysteresis before device queries are paused.",
+  xp_idleSkip_maxSkipSeconds: "Pause at most (s)",
+  xp_idleSkip_maxSkipSeconds_cd: "The devices are queried again after this time at the latest.",
+  xp_errorThreshold: "Errors until notification",
+  xp_errorThreshold_cd: "Number of errors of the same type in a row before a message is sent.",
+  xp_diff: "differs from default",
+  xp_out: "out of range",
+  xp_defaults_btn: "All to default",
+  nav_err_xp: "Please check the expert settings: values within the given range, stop smaller than start.",
+  result_xp: "Expert settings:",
+  result_xp_none: "default",
   nav_err_wd: "Please check the Watchdog thresholds: all values within the allowed range; reset for “battery full” and temperature lower, for cell voltage higher than the warning value.",
   result_wd: "Watchdog thresholds:",
   result_wd_value: "Battery full {vs} % (reset {er} %) · Cell {vw} V (reset {vr} V) · Temperature {tw} °C (reset {tr} °C)",
@@ -1568,16 +1666,20 @@ fr: {
   result_grm_always2: "Toujours bloquer l'export",
   result_kvs: "Pilotage KVS à distance (Controller) :",
   result_interval: "Intervalle de régulation (Controller) :",
-  result_interval_rec: "{v} ms (recommandé pour {n} appareil(s) : {r} ms)",
-  int_warn: "L’intervalle de régulation (interval) est réglé sur {v} ms. Pour {n} appareil(s), nous recommandons {r} ms (3000 ms + 500 ms par appareil) : les appareils sont interrogés l’un après l’autre, chaque appareil allonge donc le cycle de régulation.",
+  result_interval_rec: "{v} ms (recommandé pour {nd} : {r} ms)",
+  int_nd: "{n} appareil(s)",
+  int_nd_br: "{n} appareil(s), dont {b} via bridge",
+  int_f: "3000 ms + 500 ms par appareil",
+  int_f_br: "3000 ms + 500 ms par appareil + 500 ms par appareil bridge",
+  int_warn: "L’intervalle de régulation (interval) est réglé sur {v} ms. Pour {nd}, nous recommandons {r} ms ({f}) : les appareils sont interrogés l’un après l’autre, chaque appareil allonge donc le cycle de régulation.",
   int_take_rec: "Reprendre la recommandation ({r} ms)",
   int_keep: "Conserver ({v} ms)",
   int_own: "Autre valeur (ms) :",
   int_own_btn: "Appliquer",
   int_own_err: "Saisis un nombre entier d’au moins 3000.",
   int_h2: "Intervalle de régulation (Controller)",
-  int_info_rec: "Réglé sur {cur} ms – c’est la recommandation pour {n} appareil(s) (3000 ms + 500 ms par appareil ; les appareils sont interrogés l’un après l’autre). Tu peux modifier la valeur ici à tout moment.",
-  int_info_dev: "Réglé sur {cur} ms. Recommandation pour {n} appareil(s) : {r} ms (3000 ms + 500 ms par appareil ; les appareils sont interrogés l’un après l’autre).",
+  int_info_rec: "Réglé sur {cur} ms – c’est la recommandation pour {nd} ({f} ; les appareils sont interrogés l’un après l’autre). Tu peux modifier la valeur ici à tout moment.",
+  int_info_dev: "Réglé sur {cur} ms. Recommandation pour {nd} : {r} ms ({f} ; les appareils sont interrogés l’un après l’autre).",
   coffee_text: "La suite te plaît ?",
   coffee_link: "Offre-moi un café",
   result_rest: "Tout le reste :",
@@ -1963,6 +2065,51 @@ fr: {
   wd_tempReset: "Fin d’alerte sous (°C)",
   wd_range: "{min} – {max}, par défaut {def}",
   wd_defaults_btn: "Appliquer les valeurs par défaut",
+  xp_sum: "Réglages experts",
+  xp_sum_diff: "{n} différent(s) du défaut",
+  xp_warn: "⚠️ À modifier uniquement si tu en connais l’effet. De mauvaises valeurs provoquent des oscillations, des va-et-vient entre charge et décharge ou l’absence de notifications. Le Controller limite en plus les valeurs à ces plages au démarrage. Pour une question sur le forum, indique les valeurs modifiées. Signification : {link}",
+  xp_unlock: "Je sais ce que je modifie",
+  xp_g_a: "Comportement de régulation",
+  xp_g_a_hint: "Vitesse de correction du Controller et attente entre charge et décharge.",
+  xp_g_b: "Démarrage et arrêt",
+  xp_g_b_hint: "Puissance à partir de laquelle la décharge ou la charge démarre et en dessous de laquelle elle s’arrête. L’arrêt doit être inférieur au démarrage.",
+  xp_g_c: "Plusieurs appareils",
+  xp_g_c_hint: "Actif seulement si plus d’une batterie est régulée.",
+  xp_g_d: "Fonctionnement",
+  xp_g_d_hint: "Interrogations en fonctionnement calme et notification en cas d’erreur.",
+  xp_dampingFactor: "Amortissement",
+  xp_dampingFactor_cd: "Plus petit = plus calme mais plus lent. Plus grand = plus rapide, tend à osciller.",
+  xp_jumpFactor: "Front rapide",
+  xp_jumpFactor_cd: "Facteur pour les sauts vers moins d’export. Plus petit = plus prudent.",
+  xp_directionChangeHoldCycles: "Pause au changement de sens (cycles)",
+  xp_directionChangeHoldCycles_cd: "Nombre de cycles en veille entre charge et décharge. Trop petit : va-et-vient.",
+  xp_dischargeStartupPower: "Décharge démarrage (W)",
+  xp_dischargeStartupPower_cd: "La décharge démarre à partir de ce besoin.",
+  xp_dischargeStopPower: "Décharge arrêt (W)",
+  xp_dischargeStopPower_cd: "La décharge s’arrête sous cette puissance.",
+  xp_reverseStartupPower: "Charge démarrage (W)",
+  xp_reverseStartupPower_cd: "La charge démarre à partir de ce surplus.",
+  xp_reverseStopPower: "Charge arrêt (W)",
+  xp_reverseStopPower_cd: "La charge s’arrête sous cette puissance.",
+  xp_chargeResetMargin: "Charge à nouveau autorisée (points)",
+  xp_chargeResetMargin_cd: "Après « plein », la charge ne reprend que lorsque le SoC est ce nombre de points sous la limite de charge (maxSoc). Seulement avec gridReverse « Automatique ».",
+  xp_concentrateHoldMinutes: "Maintien réparti → un appareil (min)",
+  xp_concentrateHoldMinutes_cd: "Le besoin doit rester sous concentrateBelow pendant ce temps avant qu’un seul appareil travaille.",
+  xp_rebalance_socMargin: "Avance de SoC pour changer (points)",
+  xp_rebalance_socMargin_cd: "L’appareil actif ne change que si un autre a ce SoC en plus (décharge) ou en moins (charge).",
+  xp_idle: "Mode économie : moins d’interrogations en fonctionnement calme",
+  xp_idleSkip_cyclesUnchanged: "Cycles calmes avant la pause",
+  xp_idleSkip_cyclesUnchanged_cd: "Nombre de cycles de suite dans l’hystérésis avant de suspendre les interrogations.",
+  xp_idleSkip_maxSkipSeconds: "Pause au plus (s)",
+  xp_idleSkip_maxSkipSeconds_cd: "Les appareils sont de nouveau interrogés au plus tard après ce temps.",
+  xp_errorThreshold: "Erreurs avant notification",
+  xp_errorThreshold_cd: "Nombre d’erreurs du même type de suite avant l’envoi d’un message.",
+  xp_diff: "différent du défaut",
+  xp_out: "hors plage",
+  xp_defaults_btn: "Tout par défaut",
+  nav_err_xp: "Merci de vérifier les réglages experts : valeurs dans la plage indiquée, arrêt inférieur au démarrage.",
+  result_xp: "Réglages experts :",
+  result_xp_none: "défaut",
   nav_err_wd: "Merci de vérifier les seuils du Watchdog : toutes les valeurs dans la plage autorisée ; réarmement inférieur pour « batterie pleine » et la température, supérieur pour la tension des cellules.",
   result_wd: "Seuils du Watchdog :",
   result_wd_value: "Batterie pleine {vs} % (réarmement {er} %) · Cellule {vw} V (réarmement {vr} V) · Température {tw} °C (réarmement {tr} °C)",
@@ -3123,6 +3270,7 @@ function renderRegel(){
       ${regelField('cSpread', 'regel_spread', 0)}
     </div>` : `
     <p class="hint" style="margin-top:6px; margin-bottom:0;">${t('regel_charge_off')}</p>` }
+    ${renderXp()}
   </div>`;
 }
 function regelValid(){
@@ -3132,6 +3280,133 @@ function regelValid(){
   if(!ok(r.dConc) || !ok(r.dSpread) || r.dConc < 0 || r.dConc >= r.dSpread) return false;
   if(chargeParamsShown() && (!ok(r.cConc) || !ok(r.cSpread) || r.cConc < 0 || r.cConc >= r.cSpread)) return false;
   return true;
+}
+
+// ---------- Experteneinstellungen des Controllers (ab 3.7.0) ----------
+// Zugeklappt unter den Regelparametern, bearbeitbar erst nach dem Haken
+// "Ich weiss, was ich aendere". Die Werte liegen in state.controllerAdvanced
+// (wie beim Einlesen), buildControllerConfig() gibt sie ueber pv() aus.
+// Bereiche wie im Controller (der beim Start ebenso begrenzt).
+// [Pfad, Standard, min, max, Schritt, Gruppe]
+const XP = [
+  ['dampingFactor', 0.65, 0.4, 0.8, 0.05, 'a'],
+  ['jumpFactor', 0.9, 0.4, 0.9, 0.05, 'a'],
+  ['directionChangeHoldCycles', 4, 4, 20, 1, 'a'],
+  ['dischargeStartupPower', 40, 20, 300, 1, 'b'],
+  ['dischargeStopPower', 30, 0, 250, 1, 'b'],
+  ['reverseStartupPower', 40, 20, 300, 1, 'b'],
+  ['reverseStopPower', 30, 0, 250, 1, 'b'],
+  ['chargeResetMargin', 10, 10, 25, 1, 'b'],
+  ['concentrateHoldMinutes', 2, 1, 30, 1, 'c'],
+  ['rebalance.socMargin', 6, 5, 25, 1, 'c'],
+  ['idleSkip.cyclesUnchanged', 3, 3, 50, 1, 'd'],
+  ['idleSkip.maxSkipSeconds', 44, 10, 120, 1, 'd'],
+  ['errorThreshold', 10, 3, 30, 1, 'd']
+];
+function xpDef(path){ return XP.find(function(x){ return x[0] === path; }); }
+function xpRaw(path){
+  const ca = state.controllerAdvanced || {}, p = path.split('.');
+  return p.length === 2 ? ((ca[p[0]] && typeof ca[p[0]] === 'object') ? ca[p[0]][p[1]] : undefined) : ca[path];
+}
+function xpVal(path){
+  const v = xpRaw(path);
+  if(typeof v === 'number') return v;                 // auch NaN (leeres Feld)
+  const n = coerceNum(v);
+  return n === undefined ? xpDef(path)[1] : n;
+}
+function xpIdleOn(){
+  const v = xpRaw('idleSkip.enabled');
+  return !(v === false || v === 'false');
+}
+function xpOk(path){
+  const d = xpDef(path), v = xpVal(path);
+  return typeof v === 'number' && isFinite(v) && v >= d[2] && v <= d[3];
+}
+function xpDiffs(){
+  const out = [];
+  XP.forEach(function(d){
+    const v = xpVal(d[0]);
+    if(!(typeof v === 'number' && Math.abs(v - d[1]) < 1e-9)) out.push(d[0] + ' ' + v + ' (' + d[1] + ')');
+  });
+  if(!xpIdleOn()) out.push('idleSkip.enabled false (true)');
+  return out;
+}
+function xpSet(path, v){
+  if(!state.controllerAdvanced) state.controllerAdvanced = {};
+  const ca = state.controllerAdvanced, p = path.split('.');
+  const n = parseFloat(String(v).replace(',', '.'));
+  const val = isNaN(n) ? NaN : n;
+  if(p.length === 2){
+    if(!ca[p[0]] || typeof ca[p[0]] !== 'object') ca[p[0]] = {};
+    ca[p[0]][p[1]] = val;
+  } else ca[path] = val;
+  const i = XP.indexOf(xpDef(path));
+  const h = document.getElementById('xpMark' + i);
+  if(h) h.innerHTML = xpMark(path);
+  const s = document.getElementById('xpSumDiff');
+  if(s) s.innerHTML = xpSumDiff();
+}
+function xpSetIdle(on){
+  if(!state.controllerAdvanced) state.controllerAdvanced = {};
+  const ca = state.controllerAdvanced;
+  if(!ca.idleSkip || typeof ca.idleSkip !== 'object') ca.idleSkip = {};
+  ca.idleSkip.enabled = !!on;
+  render();
+}
+function xpUnlock(on){ state.xpUnlocked = !!on; state.navError = ''; render(); }
+function xpResetDefaults(){
+  XP.forEach(function(d){ xpSet(d[0], d[1]); });
+  if(state.controllerAdvanced) delete state.controllerAdvanced.jumpFactor;   // Standard: nicht schreiben
+  xpSetIdle(true);
+  state.navError = '';
+  render();
+}
+function xpMark(path){
+  if(!xpOk(path)) return ' · <span style="color:var(--warn); font-weight:700;">' + t('xp_out') + '</span>';
+  return Math.abs(xpVal(path) - xpDef(path)[1]) < 1e-9 ? '' : ' · <span style="color:var(--warn); font-weight:700;">' + t('xp_diff') + '</span>';
+}
+function xpSumDiff(){
+  const n = xpDiffs().length;
+  return n ? ' · <span style="color:var(--warn);">' + t('xp_sum_diff', {n: n}) + '</span>' : '';
+}
+function xpField(path){
+  const d = xpDef(path), i = XP.indexOf(d), k = path.replace('.', '_');
+  const v = xpVal(path);
+  return `
+      <div>
+        <label>${t('xp_' + k)} <code style="font-weight:400;">${path}</code></label>
+        <input type="number" min="${d[2]}" max="${d[3]}" step="${d[4]}" value="${typeof v === 'number' && isFinite(v) ? v : ''}" ${state.xpUnlocked ? '' : 'disabled'} oninput="xpSet('${path}', this.value)">
+        <div class="cd" style="color:var(--muted); font-size:.78rem; margin-top:3px;">${t('xp_' + k + '_cd')}</div>
+        <div class="cd" style="color:var(--muted); font-size:.78rem;">${t('wd_range', {min: d[2], max: d[3], def: d[1]})}<span id="xpMark${i}">${xpMark(path)}</span></div>
+      </div>`;
+}
+function xpValid(){
+  if(!state.xpUnlocked) return true;          // unveraendert durchgereicht wie bisher
+  if(!XP.every(function(d){ return xpOk(d[0]); })) return false;
+  return xpVal('dischargeStopPower') < xpVal('dischargeStartupPower') && xpVal('reverseStopPower') < xpVal('reverseStartupPower');
+}
+function renderXp(){
+  const link = `<a href="${DOC_URLS.ctrl}" target="_blank" rel="noopener" style="color:inherit; font-weight:700;">${t('regel_doclink')}</a>`;
+  const grp = function(g){
+    const f = XP.filter(function(d){ return d[5] === g; }).map(function(d){ return xpField(d[0]); });
+    let rows = '';
+    for(let i = 0; i < f.length; i += 2) rows += `<div class="row">${f[i]}${f[i+1] || ''}</div>`;
+    return `
+    <div style="font-weight:700; font-size:.9rem; margin-top:22px;">${t('xp_g_' + g)}</div>
+    <p class="hint" style="margin-top:2px; margin-bottom:6px;">${t('xp_g_' + g + '_hint')}</p>
+    ${g === 'd' ? `<label class="wd-row" style="margin-top:4px;"><input type="checkbox" ${xpIdleOn() ? 'checked' : ''} ${state.xpUnlocked ? '' : 'disabled'} onchange="xpSetIdle(this.checked)"> ${t('xp_idle')} <code style="font-weight:400;">idleSkip.enabled</code></label>` : ''}
+    ${rows}`;
+  };
+  return `
+    <details class="res-details" style="margin-top:26px;" ${state.xpOpen ? 'open' : ''} ontoggle="state.xpOpen=this.open">
+      <summary>${t('xp_sum')}<span id="xpSumDiff">${xpSumDiff()}</span></summary>
+      <div class="note" style="margin-bottom:6px;">${t('xp_warn', {link: link})}</div>
+      <label class="wd-row"><input type="checkbox" ${state.xpUnlocked ? 'checked' : ''} onchange="xpUnlock(this.checked)"> ${t('xp_unlock')}</label>
+      ${grp('a')}${grp('b')}${grp('c')}${grp('d')}
+      <div class="copy-row" style="justify-content:flex-start; margin-top:18px;">
+        <button class="btn" ${state.xpUnlocked ? '' : 'disabled'} onclick="xpResetDefaults()">${t('xp_defaults_btn')}</button>
+      </div>
+    </details>`;
 }
 
 // ---------- Step: Watchdog-Schwellen ----------
@@ -3225,7 +3500,7 @@ function q(s){ return String(s == null ? '' : s).replace(/"/g,''); }
 const CFG_KNOWN = {
   ctrl: {
     '': ['devices', 'gridSource', 'gridSourceIp', 'gridSourceEmId', 'gridSourceUrl', 'gridSourceField', 'gridSourceInvert',
-         'setpoint', 'hysteresis', 'dampingFactor', 'discharge', 'charge', 'concentrateHoldMinutes', 'rebalance',
+         'setpoint', 'hysteresis', 'dampingFactor', 'jumpFactor', 'discharge', 'charge', 'concentrateHoldMinutes', 'rebalance',
          'reverseStartupPower', 'reverseStopPower', 'gridReverseMode', 'chargeResetMargin',
          'dischargeStartupPower', 'dischargeStopPower', 'interval', 'errorThreshold', 'directionChangeHoldCycles',
          'standbySmartModeZero', 'kvsEnabled', 'kvsForceReseed', 'debug', 'idleSkip', 'signal', 'runtime'],
@@ -3382,8 +3657,19 @@ ${indent}apiKey: "${cb ? q(state.signalApiKey||'YOUR_API_KEY') : 'YOUR_API_KEY'}
 ${indent}webhookUrl: "${wh ? q(state.signalWebhookUrl||'http://<IP-ADRESSE>:8123/api/webhook/<deine-webhook-id>') : 'http://<IP-ADRESSE>:8123/api/webhook/<deine-webhook-id>'}"`;
 }
 
-// Regel-Intervall: 3000 ms + 500 ms je Geraet (die Abfragen laufen nacheinander).
-function recommendedInterval(){ return 3000 + 500 * Math.max(1, state.devices.length); }
+// Bridge-Geraet eines anderen Anbieters: Adresse mit Port und Name
+// (z. B. 192.168.178.20:8090/hyper). Zendure-Speicher haben eine reine IP.
+function isBridgeAddr(a){ return typeof a === 'string' && /[:\/]/.test(a.trim()); }
+function bridgeCount(){ return state.devices.filter(function(d){ return isBridgeAddr(d.ip); }).length; }
+// Regel-Intervall: 3000 ms + 500 ms je Geraet (die Abfragen laufen nacheinander),
+// dazu 500 ms je Bridge-Geraet (antwortet langsamer als ein Zendure-Speicher).
+function recommendedInterval(){ return 3000 + 500 * Math.max(1, state.devices.length) + 500 * bridgeCount(); }
+// Texte zur Empfehlung: Geraeteanzahl (ggf. mit Bridges) und Formel
+function intervalVars(extra){
+  const n = state.devices.length, b = bridgeCount();
+  const o = { n: n, b: b, nd: t(b ? 'int_nd_br' : 'int_nd', {n: n, b: b}), f: t(b ? 'int_f_br' : 'int_f') };
+  return Object.assign(o, extra || {});
+}
 // Wert aus der eingelesenen Config, undefined = keiner oder ungueltig
 function importedInterval(){ return coerceNum((state.controllerAdvanced || {}).interval); }
 function ctrlInterval(){
@@ -3410,8 +3696,8 @@ function setOwnInterval(){
 function intervalBlock(inner){
   const v = importedInterval(), r = recommendedInterval(), n = state.devices.length, cur = ctrlInterval();
   const open = intervalOpen();
-  const info = open ? `<div class="note" style="margin-top:0;">${t('int_warn', {v: v, n: n, r: r})}</div>`
-    : `<p class="hint" style="margin-top:0;">${t(cur === r ? 'int_info_rec' : 'int_info_dev', {cur: cur, n: n, r: r})}</p>`;
+  const info = open ? `<div class="note" style="margin-top:0;">${t('int_warn', intervalVars({v: v, r: r}))}</div>`
+    : `<p class="hint" style="margin-top:0;">${t(cur === r ? 'int_info_rec' : 'int_info_dev', intervalVars({cur: cur, r: r}))}</p>`;
   const head = inner ? `<h3 class="res-h3">${t('int_h2')}</h3>` : `<div class="panel"><h2>${t('int_h2')}</h2>`;
   return `${head}${info}
     <div class="copy-row" style="justify-content:flex-start; margin-top:10px; flex-wrap:wrap; gap:8px;">
@@ -3473,7 +3759,7 @@ ${gridBlock}
   setpoint: ${r.setpoint},
   hysteresis: ${r.hysteresis},
   dampingFactor: ${pv('ctrl', 'dampingFactor', ca.dampingFactor, 0.65)},
-
+${ca.jumpFactor !== undefined && ca.jumpFactor !== null ? '  jumpFactor: ' + pv('ctrl', 'jumpFactor', ca.jumpFactor, 0.9) + ',\n' : ''}
   // ------------------------------------------------------------------
   // Konzentrieren/Verteilen — im Schritt "Regelparameter" festgelegt
   // (Doku Kapitel 7b)
@@ -5495,9 +5781,11 @@ function decisionRows(){
     html += row(t('result_grm'), grmMap[state.gridReverseMode] || '—');
     html += row(t('result_kvs'), state.kvsEnabled===true ? t('result_yes') : t('result_no'));
     const iv = ctrlInterval(), ir = recommendedInterval();
-    html += row(t('result_interval'), iv === ir ? iv + ' ms' : t('result_interval_rec', {v: iv, n: state.devices.length, r: ir}));
+    html += row(t('result_interval'), iv === ir ? iv + ' ms' : t('result_interval_rec', intervalVars({v: iv, r: ir})));
     const r = regel();
     html += row(t('result_regel'), t('result_regel_value', {sp: r.setpoint, hy: r.hysteresis, dc: r.dConc, ds: r.dSpread, cc: r.cConc, cs: r.cSpread}));
+    const xd = xpDiffs();
+    html += row(t('result_xp'), xd.length ? '<span style="color:var(--warn); font-weight:700;">' + escapeHtml(xd.join(', ')) + '</span>' : t('result_xp_none'));
   }
   html += row(t('result_rest'), t('result_rest_value'));
   return html;
@@ -5571,7 +5859,7 @@ function validateStepById(id){
       return (state.signalPhone && state.signalApiKey) ? '' : 'nav_err_generic';
     case 'ctrl_gridreverse': return state.gridReverseMode ? '' : 'nav_err_generic';
     case 'ctrl_kvs': return state.kvsEnabled !== null ? '' : 'nav_err_generic';
-    case 'regel': return regelValid() ? '' : 'nav_err_regel';
+    case 'regel': return !regelValid() ? 'nav_err_regel' : (xpValid() ? '' : 'nav_err_xp');
     case 'wd_thresholds': return wdThresholdsValid() ? '' : 'nav_err_wd';
     default: return '';
   }

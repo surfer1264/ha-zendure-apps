@@ -3,6 +3,14 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.7.0.0
+
+- Multi-Configurator 3.7.0: Experteneinstellungen des Controllers im Schritt „Regelparameter“, zugeklappt und erst nach einem Haken bearbeitbar (siehe Changelog Multi-Configurator 3.7.0)
+
+## 3.6.2.0
+
+- Multi-Configurator 3.6.2: Die Empfehlung fürs Regel-Intervall rechnet 500 ms je Bridge-Gerät anderer Anbieter dazu (siehe Changelog Multi-Configurator 3.6.2)
+
 ## 3.6.1.0
 
 - Multi-Configurator 3.6.1: Shelly-Scripte kommen immer aus dem letzten Release, nicht mehr vom Entwicklungsstand (siehe Changelog Multi-Configurator 3.6.1)
